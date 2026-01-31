@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<title>Liga F1 – system ligi</title>
+<style>
+:root{
+ --bg:#020617;--card:#020617;--text:#e5e7eb;--muted:#94a3b8;
+ --gold:#facc15;--silver:#d1d5db;--bronze:#f59e0b
+}
+body{margin:0;padding:30px;font-family:Inter,Arial;background:linear-gradient(135deg,#020617,#0f172a);color:var(--text)}
+h1,h2{margin:10px 0}
+.subtitle{color:var(--muted);margin-bottom:20px}
+.card{background:rgba(2,6,23,.9);border-radius:18px;padding:20px;box-shadow:0 25px 60px rgba(0,0,0,.45);margin-bottom:30px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:10px;text-align:center}
+th{background:#020617;position:sticky;top:0}
+tr:nth-child(even) td{background:#020617}
+input{width:55px;background:#020617;color:var(--text);border:1px solid #1f2937;border-radius:8px;padding:6px}
+.gold{background:linear-gradient(135deg,#facc15,#fde047)!important;color:#000}
+.silver{background:linear-gradient(135deg,#d1d5db,#f3f4f6)!important;color:#000}
+.bronze{background:linear-gradient(135deg,#f59e0b,#fbbf24)!important;color:#000}
+.leader{box-shadow:0 0 20px var(--gold)}
+button{background:#2563eb;color:white;border:none;padding:10px 16px;border-radius:10px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<h1>🏁 Liga F1 – Oficjalny System</h1>
+<div class="subtitle">punkty F1 • zapis danych • klasyfikacja generalna • drużyny</div>
+
+<div class="card">
+<h2>📊 Wyniki wyścigów</h2>
+<table id="results">
+<thead>
+<tr><th>Tor</th><th>Szymon</th><th>Sobótek</th><th>Jaro</th><th>Kubicki</th><th>Oskar</th><th>Strzyk</th><th>Lewy</th><th>Piekut</th></tr>
+</thead>
+<tbody id="raceBody"></tbody>
+<tfoot>
+<tr id="sumRow"><td>SUMA</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+</tfoot>
+</table>
+</div>
+
+<div class="card">
+<h2>👑 Klasyfikacja generalna</h2>
+<table id="general"></table>
+</div>
+
+<div class="card">
+<h2>🏎️ Klasyfikacja drużynowa</h2>
+<table id="teams"><tr><th>Ferrari</th><th>Williams</th><th>Haas</th><th>Aston Martin</th></tr><tr><td>0</td><td>0</td><td>0</td><td>0</td></tr></table>
+</div>
+
+<button onclick="resetData()">🔄 Reset sezonu</button>
+
+<script>
+const tracks=["Albert Park","Shanghai","Suzuka","Bahrain","Jeddah","Miami","Imola","Monaco","Barcelona","Canada","Austria","Silverstone","Spa","Hungaroring","Zandvoort","Monza","Baku","Singapore","Austin","Mexico","Interlagos","Las Vegas","Losail","Abu Dhabi"];
+const drivers=["Szymon","Sobótek","Jaro","Kubicki","Oskar","Strzyk","Lewy","Piekut"];
+const teams=[[0,1],[2,3],[4,5],[6,7]];
+const points={1:25,2:18,3:15,4:12,5:10,6:8,7:6,8:4,9:2,10:1};
+
+const body=document.getElementById('raceBody');
+tracks.forEach(t=>{
+ const tr=document.createElement('tr');
+ tr.innerHTML=`<td>${t}</td>`+drivers.map(()=>'<td><input></td>').join('');
+ body.appendChild(tr);
+});
+
+function update(){
+ const sums=Array(8).fill(0);
+ document.querySelectorAll('#results tbody tr').forEach(row=>{
+  row.querySelectorAll('td').forEach((cell,i)=>{
+   const inp=cell.querySelector('input');
+   if(!inp) return;
+   const p=parseInt(inp.value);
+   cell.className='';
+   if(p===1) cell.classList.add('gold');
+   if(p===2) cell.classList.add('silver');
+   if(p===3) cell.classList.add('bronze');
+   if(points[p]) sums[i-1]+=points[p];
+  });
+ });
+ document.querySelectorAll('#sumRow td').forEach((td,i)=>{if(i>0) td.textContent=sums[i-1]});
+ localStorage.setItem('ligaF1',JSON.stringify(sums));
+ renderGeneral(sums);
+ renderTeams(sums);
+}
+
+function renderGeneral(sums){
+ const g=document.getElementById('general');
+ const data=drivers.map((d,i)=>({d,pts:sums[i]})).sort((a,b)=>b.pts-a.pts);
+ g.innerHTML='<tr><th>M</th><th>Zawodnik</th><th>Punkty</th></tr>'+
+ data.map((r,i)=>`<tr class="${i==0?'leader':''}"><td>${i+1}</td><td>${r.d}</td><td>${r.pts}</td></tr>`).join('');
+}
+
+function renderTeams(sums){
+ const t=document.querySelectorAll('#teams td');
+ teams.forEach((pair,i)=>t[i].textContent=pair.reduce((a,b)=>a+sums[b],0));
+}
+
+function load(){
+ const saved=JSON.parse(localStorage.getItem('ligaF1')||'[]');
+ if(saved.length) document.querySelectorAll('#sumRow td').forEach((td,i)=>{if(i>0) td.textContent=saved[i-1]});
+}
+
+function resetData(){localStorage.clear();location.reload()}
+
+document.addEventListener('input',update);
+load();update();
+</script>
+</body>
+</html>
